@@ -30,48 +30,16 @@ export const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
-let _app: FirebaseApp | null = null;
-let _auth: Auth | null = null;
-let _db: Firestore | null = null;
+const resolvedConfig = firebaseConfig.apiKey
+  ? firebaseConfig
+  : {
+      apiKey: 'placeholder-api-key',
+      authDomain: 'placeholder.firebaseapp.com',
+      projectId: 'placeholder-project',
+    };
 
-function getFirebaseApp(): FirebaseApp {
-  if (!_app) {
-    if (getApps().length === 0) {
-      _app = initializeApp(firebaseConfig);
-    } else {
-      _app = getApp();
-    }
-  }
-  return _app;
-}
-
-// Export lazy proxies for client references so Firebase is only initialized when actually accessed
-const auth: Auth = new Proxy({} as Auth, {
-  get(_target, prop, receiver) {
-    if (!_auth) {
-      _auth = getAuth(getFirebaseApp());
-    }
-    const val = Reflect.get(_auth, prop, receiver);
-    return typeof val === 'function' ? val.bind(_auth) : val;
-  },
-});
-
-const db: Firestore = new Proxy({} as Firestore, {
-  get(_target, prop, receiver) {
-    if (!_db) {
-      _db = getFirestore(getFirebaseApp());
-    }
-    const val = Reflect.get(_db, prop, receiver);
-    return typeof val === 'function' ? val.bind(_db) : val;
-  },
-});
-
-const app: FirebaseApp = new Proxy({} as FirebaseApp, {
-  get(_target, prop, receiver) {
-    const instance = getFirebaseApp();
-    const val = Reflect.get(instance, prop, receiver);
-    return typeof val === 'function' ? val.bind(instance) : val;
-  },
-});
+const app: FirebaseApp = getApps().length === 0 ? initializeApp(resolvedConfig) : getApp();
+const db: Firestore = getFirestore(app);
+const auth: Auth = firebaseConfig.apiKey ? getAuth(app) : ({} as Auth);
 
 export { app, auth, db };

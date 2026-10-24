@@ -103,11 +103,8 @@ gcloud builds submit \
   --substitutions="_IMAGE_URI=${IMAGE_URI},_NODE_VERSION=${NODE_VERSION}" \
   .
 
-gcloud run deploy country-tracker-web \
+gcloud run services update country-tracker-web \
   --project="YOUR_GCP_PROJECT_ID" \
-  --image "${IMAGE_URI}" \
-  --region us-central1 \
-  --ingress internal-and-cloud-load-balancing \
-  --service-account "country-tracker-run-sa@YOUR_GCP_PROJECT_ID.iam.gserviceaccount.com" \
-  --allow-unauthenticated
+  --region=us-central1 \
+  --image="${IMAGE_URI}"
 ```

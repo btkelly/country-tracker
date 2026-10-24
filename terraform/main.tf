@@ -418,6 +418,8 @@ resource "google_compute_url_map" "http_redirect" {
     redirect_response_code = "MOVED_PERMANENTLY_DEFAULT"
     strip_query            = false
   }
+
+  depends_on = [google_project_service.enabled_apis]
 }
 
 resource "google_compute_target_http_proxy" "http_proxy" {
