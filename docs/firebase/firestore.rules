@@ -18,19 +18,43 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
     // =========================================================================
-    // Core Authentication & Utility Definitions
+    // Core Authentication & Validation Helpers
     // =========================================================================
-    
-    // Restrict operation strictly to verified Google OAuth Sessions.
+
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    // Identify if the request explicitly matches the logged-in UID footprint.
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidPrivacy(privacy) {
+      return privacy is map
+        && privacy.profileVisibility in ['public', 'friends', 'private']
+        && privacy.globalLeaderboard in ['public', 'friends', 'anonymous'];
+    }
+
+    function isValidUserPayload(userId) {
+      let data = request.resource.data;
+      return data.uid == userId
+        && data.visitedCountries is list
+        && data.visitedCountries.size() <= 300
+        && (!('displayName' in data) || data.displayName == null || (data.displayName is string && data.displayName.size() <= 100))
+        && (!('privacy' in data) || isValidPrivacy(data.privacy));
+    }
+
+    function isGroupMember(groupId) {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/group_members/$(groupId + '_' + request.auth.uid));
+    }
+
+    function isGroupAdminOrOwner(groupId) {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/group_members/$(groupId + '_' + request.auth.uid))
+        && get(/databases/$(database)/documents/group_members/$(groupId + '_' + request.auth.uid)).data.role in ['owner', 'admin'];
     }
 
     // Deny arbitrary traffic at the default boundary
@@ -44,56 +68,142 @@ service cloud.firestore {
 
     // Users Collection (Profile & Privacy Tracking)
     match /users/{userId} {
-      // Anyone logged in can read leaderboards and user pages
       allow read: if isAuthenticated();
-      // Only the specific user can mutate their own document payload (Stats/Visits/Flags)
-      allow create, update, delete: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserPayload(userId);
+      allow update: if isOwner(userId)
+        && request.resource.data.uid == resource.data.uid
+        && isValidUserPayload(userId);
+      allow delete: if isOwner(userId);
     }
 
     // Bidirectional Friends / Contact Connections
     match /friends/{friendshipId} {
-      allow read: if isAuthenticated();
-      
-      // Permit a send if the logged-in user natively requests it
-      allow create: if isAuthenticated() && request.resource.data.requesterId == request.auth.uid;
-      
-      // Allow accepting an inbound request only if the user is explicitly targeted
-      allow update: if isAuthenticated() && (resource.data.receiverId == request.auth.uid || resource.data.requesterId == request.auth.uid);
-      
-      // Either party can drop the connection
-      allow delete: if isAuthenticated() && (resource.data.receiverId == request.auth.uid || resource.data.requesterId == request.auth.uid);
+      // Users can only read their own inbound/outbound friend relationships
+      allow read: if isAuthenticated()
+        && (resource.data.requesterId == request.auth.uid || resource.data.receiverId == request.auth.uid);
+
+      // Permit sending a friend request only as the authenticated requester with initial status 'pending'
+      allow create: if isAuthenticated()
+        && request.resource.data.requesterId == request.auth.uid
+        && request.resource.data.receiverId is string
+        && request.resource.data.receiverId != request.auth.uid
+        && request.resource.data.status == 'pending';
+
+      // Only the targeted receiver can accept a pending inbound friend request
+      allow update: if isAuthenticated()
+        && resource.data.receiverId == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.requesterId == resource.data.requesterId
+        && request.resource.data.receiverId == resource.data.receiverId;
+
+      // Either party can decline or remove the connection
+      allow delete: if isAuthenticated()
+        && (resource.data.receiverId == request.auth.uid || resource.data.requesterId == request.auth.uid);
     }
 
     // Global Public & Private Groups
     match /groups/{groupId} {
-      allow read: if isAuthenticated();
-      
-      // Founders mandate themselves as the owner entity mapping
-      allow create: if isAuthenticated() && request.resource.data.ownerId == request.auth.uid;
-      
-      // Allow updates: owners can change anything, non-owners can only update memberCount (when joining)
-      allow update: if isAuthenticated() && 
-        (
-          isOwner(resource.data.ownerId) || 
-          (
-            request.resource.data.ownerId == resource.data.ownerId &&
-            request.resource.data.name == resource.data.name &&
-            request.resource.data.description == resource.data.description &&
-            request.resource.data.visibility == resource.data.visibility
+      // Public groups are readable by any signed-in user; private groups require membership or ownership
+      allow read: if isAuthenticated()
+        && (
+          resource.data.visibility == 'public'
+          || resource.data.ownerId == request.auth.uid
+          || isGroupMember(groupId)
+        );
+
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.visibility in ['public', 'private']
+        && request.resource.data.memberCount is int
+        && request.resource.data.memberCount >= 1;
+
+      // Owners can update any group field (including ownership transfer);
+      // Admins can update name/description/memberCount;
+      // Users joining a public group or leaving can only adjust memberCount.
+      allow update: if isAuthenticated()
+        && (
+          isOwner(resource.data.ownerId)
+          || (
+            isGroupAdminOrOwner(groupId)
+            && request.resource.data.ownerId == resource.data.ownerId
+            && request.resource.data.visibility == resource.data.visibility
           )
-        ); 
-      
-      // Only the explicit owner defined in the document struct can delete the instance natively
-      allow delete: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+          || (
+            request.resource.data.ownerId == resource.data.ownerId
+            && request.resource.data.name == resource.data.name
+            && request.resource.data.description == resource.data.description
+            && request.resource.data.visibility == resource.data.visibility
+            && request.resource.data.memberCount is int
+            && request.resource.data.memberCount >= 0
+          )
+        );
+
+      allow delete: if isOwner(resource.data.ownerId);
     }
 
-    // Granular Group Relationship Definitions
+    // Granular Group Relationship Definitions (Deterministic ID: {groupId}_{userId})
     match /group_members/{membershipId} {
-      allow read: if isAuthenticated();
-      
-      // Anyone tracked in the primary app environment can enroll 
-      // User mapping and structural deletion spans automatically
-      allow create, update, delete: if isAuthenticated(); 
+      allow read: if isAuthenticated()
+        && (
+          resource.data.userId == request.auth.uid
+          || isGroupMember(resource.data.groupId)
+          || get(/databases/$(database)/documents/groups/$(resource.data.groupId)).data.visibility == 'public'
+        );
+
+      allow create: if isAuthenticated()
+        && membershipId == request.resource.data.groupId + '_' + request.resource.data.userId
+        && (
+          // 1. Group owner creating their own owner record or initial invited members
+          (
+            get(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.ownerId == request.auth.uid
+            && (
+              (request.resource.data.userId == request.auth.uid && request.resource.data.role == 'owner')
+              || request.resource.data.role == 'member'
+            )
+          )
+          // 2. Existing group owner/admin adding a member
+          || (
+            isGroupAdminOrOwner(request.resource.data.groupId)
+            && request.resource.data.role == 'member'
+          )
+          // 3. Any authenticated user joining a public group as a regular member
+          || (
+            request.resource.data.userId == request.auth.uid
+            && request.resource.data.role == 'member'
+            && get(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.visibility == 'public'
+          )
+        );
+
+      allow update: if isAuthenticated()
+        && (
+          // 1. Member updating their own group leaderboard visibility override
+          (
+            resource.data.userId == request.auth.uid
+            && request.resource.data.userId == resource.data.userId
+            && request.resource.data.groupId == resource.data.groupId
+            && request.resource.data.role == resource.data.role
+            && (!('leaderboardVisibility' in request.resource.data) || request.resource.data.leaderboardVisibility in [null, 'public', 'anonymous'])
+          )
+          // 2. Group owner transferring ownership (promoting new owner and demoting self to admin)
+          || (
+            get(/databases/$(database)/documents/groups/$(resource.data.groupId)).data.ownerId == request.auth.uid
+            && request.resource.data.groupId == resource.data.groupId
+            && request.resource.data.userId == resource.data.userId
+            && request.resource.data.role in ['owner', 'admin', 'member']
+          )
+        );
+
+      // Members (except the owner) can leave; group admins/owners can remove non-owner members
+      allow delete: if isAuthenticated()
+        && resource.data.role != 'owner'
+        && (
+          resource.data.userId == request.auth.uid
+          || isGroupAdminOrOwner(resource.data.groupId)
+        );
     }
   }
 }

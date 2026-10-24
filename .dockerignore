@@ -9,3 +9,10 @@ README.md
 .env*.local
 coverage
 __tests__
+PLAN.md
+terraform
+.firebase
+.firebaserc
+.agents
+.gcloudignore
+cloudbuild.yaml

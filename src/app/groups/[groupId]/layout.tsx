@@ -46,7 +46,7 @@ export async function generateMetadata(
   }
 
   // Deny explicit metadata scraping on invalid references or security exceptions implicitly locking it down.
-  if (!groupData) {
+  if (!groupData || (groupData.visibility && groupData.visibility !== 'public')) {
     return {
       title: 'Private Travel Group',
       description: 'Sign in to join or view this specific country tracking circle.',

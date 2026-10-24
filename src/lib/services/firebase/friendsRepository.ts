@@ -84,6 +84,12 @@ export const firebaseFriendsRepository: IFriendsRepository = {
   },
 
   async getFriends(userId: string) {
+    if (typeof window === 'undefined' && !process.env.JEST_WORKER_ID) {
+      const { getAdminUserFriendIds } = await import('./admin');
+      const friendIds: Set<string> = await getAdminUserFriendIds(userId);
+      return Array.from(friendIds).map((uid) => ({ uid }));
+    }
+
     const friendsRef = collection(db, 'friends');
     const q1 = query(friendsRef, where('requesterId', '==', userId), where('status', '==', 'accepted'));
     const q2 = query(friendsRef, where('receiverId', '==', userId), where('status', '==', 'accepted'));

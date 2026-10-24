@@ -16,9 +16,9 @@
 
 /**
  * # Variable Manifest (variables.tf)
- * 
- * Defines the strongly typed parameterized inputs dynamically required by main.tf 
- * allowing developers to spin up separate staging/production clusters without modifying core syntax.
+ *
+ * Defines the parameterized inputs required by main.tf, allowing developers to deploy
+ * Country Tracker with PocketBase, Firebase, or a custom backend.
  */
 variable "project_id" {
   description = "The Google Cloud Project ID"
@@ -26,14 +26,15 @@ variable "project_id" {
 }
 
 variable "region" {
-  description = "The GCP region to deploy resources, e.g., us-central1"
+  description = "The GCP region to deploy regional resources (Cloud Run, Artifact Registry, Serverless NEG)"
   type        = string
   default     = "us-central1"
 }
 
-variable "github_repository" {
-  description = "The target GitHub repository allowing deployments, spanning username and slug (e.g. your-github-username/country-tracker)"
+variable "backend_type" {
+  description = "The application backend type ('pocketbase', 'firebase', or 'custom'). Firebase APIs and Firestore/Auth IAM bindings are only provisioned when set to 'firebase'."
   type        = string
+  default     = "pocketbase"
 }
 
 variable "repository_id" {
@@ -42,10 +43,10 @@ variable "repository_id" {
   default     = "country-tracker-repo"
 }
 
-variable "sa_name" {
-  description = "The ID designation of the Service Account responsible for GitHub Actions"
+variable "runtime_sa_name" {
+  description = "The ID designation of the dedicated least-privilege Service Account running the Cloud Run container"
   type        = string
-  default     = "github-actions-sa"
+  default     = "country-tracker-run-sa"
 }
 
 variable "service_name" {
@@ -55,7 +56,31 @@ variable "service_name" {
 }
 
 variable "custom_domain" {
-  description = "Optional custom domain to map exclusively to the Cloud Run service (e.g., app.country-tracker.com). Leave empty to use default run.app URL."
+  description = "Optional custom domain to attach to the Global External Load Balancer with a Google-Managed SSL certificate (e.g., country-tracker.com). Leave empty to use nip.io or raw IP."
   type        = string
   default     = ""
+}
+
+variable "enable_nip_io_ssl" {
+  description = "When custom_domain is empty, automatically provision a Google-Managed SSL certificate for <LOAD_BALANCER_IP>.nip.io so HTTPS works out of the box without a custom domain."
+  type        = bool
+  default     = true
+}
+
+variable "rate_limit_requests_per_minute" {
+  description = "Maximum requests per minute per client IP address allowed by Cloud Armor before throttling with HTTP 429"
+  type        = number
+  default     = 120
+}
+
+variable "cloud_run_min_instances" {
+  description = "Minimum number of Cloud Run container instances to keep warm"
+  type        = number
+  default     = 0
+}
+
+variable "cloud_run_max_instances" {
+  description = "Maximum number of Cloud Run container instances allowed to scale up concurrently"
+  type        = number
+  default     = 10
 }

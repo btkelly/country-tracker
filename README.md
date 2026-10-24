@@ -21,7 +21,7 @@ This application supports multiple backend solutions via an abstraction layer.
 
 Before running the application locally, you must:
 1. Create a `.env.local` file and set `NEXT_PUBLIC_BACKEND_TYPE` to your desired backend, along with the specific configuration for that backend.
-2. Provide your own country list in `config/countries.json` (following [`config/countries.schema.json`](./config/countries.schema.json)). Because country lists can vary by use case or organization, no hardcoded list is bundled in source control. You can copy [`config/countries.example.json`](./config/countries.example.json) to get started quickly.
+2. Provide your own country list in `config/countries.json` (following [`config/countries.schema.json`](./config/countries.schema.json)). Because country lists change over time and developers may want to customize their own list—or even configure the app for a fictional or fantasy universe with custom locations—no hardcoded list is bundled in source control. You can copy [`config/countries.example.json`](./config/countries.example.json) to get started quickly.
 
 ## 🚀 Quick Start
 

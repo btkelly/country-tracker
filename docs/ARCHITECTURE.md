@@ -75,7 +75,11 @@ The `Dockerfile` is backend-agnostic and does not need modification for new vari
 
 ## Country List Configuration
 
-To remain completely neutral and avoid hardcoded geopolitical assumptions, the repository does not bundle a static list of countries in source code. Instead, each deployment supplies its own country list via `config/countries.json` (or a custom file path specified by `COUNTRIES_CONFIG_PATH`).
+Because country lists can change over time—and because developers may want to customize their own list of regions or even configure the app for a fictional or fantasy universe with custom locations—the repository does not bundle a static list of countries or map geometry datasets in source code. Instead, each deployment supplies its own location list via `config/countries.json` (or a custom file path specified by `COUNTRIES_CONFIG_PATH`), which is gitignored and injected at build time.
+
+> [!IMPORTANT]
+> **Strict Architectural Invariant (Contributors & AI Agents)**:
+> Never commit or bundle a static country list (`config/countries.json`), GeoJSON/TopoJSON map files (such as `countries-110m.json`), or any hardcoded country arrays into `src/`, `public/`, or `config/`. Only the schema (`config/countries.schema.json`) and fictional example template (`config/countries.example.json`) may be tracked in source control.
 
 - **Schema & Template**: See [`config/countries.schema.json`](../config/countries.schema.json) and [`config/countries.example.json`](../config/countries.example.json).
 - **Flag Rendering**: Any 2-letter `code` (`^[A-Za-z]{2}$`) automatically renders its corresponding Unicode Regional Indicator flag emoji. An optional `"flag"` property on any entry can override the generated emoji.

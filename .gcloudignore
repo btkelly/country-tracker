@@ -1,0 +1,27 @@
+# .gcloudignore
+# Explicitly list ignored paths rather than importing .gitignore so that
+# developer-supplied build inputs (.env and config/countries.json) are included
+# when running `gcloud builds submit` locally, while keeping secrets/state out.
+
+.gcloudignore
+.git
+.gitignore
+.github
+.agents
+node_modules
+.next
+out
+coverage
+__tests__
+terraform
+PLAN.md
+README.md
+docs
+.env*.local
+.firebase
+.firebaserc
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+

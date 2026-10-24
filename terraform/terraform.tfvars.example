@@ -21,17 +21,22 @@
 # 3. Securely deploy using `terraform apply`.
 # ==============================================================================
 
-# The true GCP Universal Project Slug
+# The Google Cloud Project ID
 project_id = "your-gcp-project-id"
 
 # Google Cloud physical deployment region
 region = "us-central1"
 
-# The literal matching target in GitHub (Crucial for IAM restriction rules security mask)
-github_repository = "your-github-username/country-tracker"
+# Backend implementation ("pocketbase", "firebase", or "custom")
+backend_type = "pocketbase"
 
-# Optional: Set this to map a custom domain directly to the Cloud Run service. 
-# Once applied, point your DNS CNAME record to ghs.googlehosted.com.
+# Optional: Set this to map a custom domain to the External Application Load Balancer.
+# Once applied, point your DNS A record to the `load_balancer_ip` output.
+# Leave empty ("") to use automatic <LOAD_BALANCER_IP>.nip.io SSL provisioning.
 custom_domain = "app.country-tracker.com"
 
+# Automatically provision a Google-Managed SSL cert for <LOAD_BALANCER_IP>.nip.io when custom_domain is empty
+enable_nip_io_ssl = true
 
+# Cloud Armor rate limit per client IP (requests per minute)
+rate_limit_requests_per_minute = 120

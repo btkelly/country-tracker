@@ -55,6 +55,10 @@ export const firebaseUserRepository: IUserRepository = {
   },
 
   async getProfile(uid: string) {
+    if (typeof window === 'undefined' && !process.env.JEST_WORKER_ID) {
+      const { getAdminUserProfile } = await import('./admin');
+      return await getAdminUserProfile(uid);
+    }
     const userRef = doc(db, 'users', uid);
     const userSnap = await getDoc(userRef);
     return userSnap.exists() ? userSnap.data() : null;
@@ -94,6 +98,10 @@ export const firebaseUserRepository: IUserRepository = {
   },
 
   async getLeaderboardData() {
+    if (typeof window === 'undefined' && !process.env.JEST_WORKER_ID) {
+      const { getAdminLeaderboardData } = await import('./admin');
+      return await getAdminLeaderboardData();
+    }
     const usersRef = collection(db, 'users');
     const querySnapshot = await getDocs(usersRef);
     

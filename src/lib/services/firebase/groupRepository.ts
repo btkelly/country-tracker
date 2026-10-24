@@ -83,6 +83,10 @@ export const firebaseGroupRepository: IGroupRepository = {
   },
 
   async getGroupById(groupId: string) {
+    if (typeof window === 'undefined' && !process.env.JEST_WORKER_ID) {
+      const { getAdminGroupById } = await import('./admin');
+      return await getAdminGroupById(groupId);
+    }
     const groupRef = doc(db, 'groups', groupId);
     const snap = await getDoc(groupRef);
     if (snap.exists()) {
@@ -101,6 +105,10 @@ export const firebaseGroupRepository: IGroupRepository = {
   },
 
   async getGroupMembers(groupId: string) {
+    if (typeof window === 'undefined' && !process.env.JEST_WORKER_ID) {
+      const { getAdminGroupMembers } = await import('./admin');
+      return await getAdminGroupMembers(groupId);
+    }
     const membersRef = collection(db, 'group_members');
     const q = query(membersRef, where('groupId', '==', groupId));
     const querySnapshot = await getDocs(q);

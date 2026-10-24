@@ -40,6 +40,30 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# developer-supplied country configuration
+# developer-supplied country configuration (never commit country or map datasets)
 /config/countries.json
+/public/data/
+*countries-110m.json
+
+# local deployment plans, agent rules & project-specific infrastructure state
+/PLAN.md
+/.agents/
+/terraform/.terraform/
+/terraform/.terraform.lock.hcl
+/terraform/*.hcl
+!/terraform/backend.hcl.example
+/terraform/*.tfbackend
+/terraform/*.tfstate
+/terraform/*.tfstate.*
+/terraform/*.tfvars
+!/terraform/terraform.tfvars.example
+/terraform/*.tfplan
+/terraform/tfplan
+
+# firebase local state & logs
+.firebase/
+.firebaserc
+firebase-debug.log*
+firestore-debug.log*
+
 

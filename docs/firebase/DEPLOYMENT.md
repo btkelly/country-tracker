@@ -1,74 +1,113 @@
-# Country Tracker Deployment Guide (Firebase + Cloud Run)
+# Country Tracker Deployment Guide (Firebase + Cloud Run + Load Balancer)
 
-This document outlines how to manually build and deploy the `Country Tracker` Next.js application to Google Cloud Run when using Firebase as your backend.
+This document outlines how to build and deploy the `Country Tracker` Next.js application to Google Cloud Run fronted by a Global External Application Load Balancer, Cloud Armor WAF, and Cloud CDN, with infrastructure and Firebase security rules managed in Terraform.
+
+> [!CAUTION]
+> **Proof of Concept Disclaimer**: This repository is a fun proof of concept and an exploration of agentic coding. While it includes example security rules and infrastructure configurations, it is **not** guaranteed or certified for a hardened environment. Anyone who chooses to deploy this project is solely responsible for independently reviewing, testing, and validating all security rules, IAM permissions, and infrastructure settings in their own environment. See [`SECURITY.md`](../SECURITY.md) for the full policy.
 
 > [!NOTE]
-> The repository's GitHub Actions workflow (`.github/workflows/ci.yml`) only runs automated code checks and tests on pull requests and pushes to `main`. It does not perform automated deployments.
+> The repository's GitHub Actions workflow (`.github/workflows/ci.yml`) only runs automated code checks and tests on pull requests and pushes to `main`. Builds and deployments are run directly from your developer workstation CLI.
 
-## 1. Provision Google Cloud Infrastructure (Optional Terraform Setup)
-The `/terraform/` directory contains optional Infrastructure-as-Code definitions to provision an Artifact Registry repository and a Cloud Run service in your Google Cloud project.
+## 1. Provision Google Cloud & Firebase Infrastructure (Terraform Setup)
+The `/terraform/` directory contains backend-agnostic Infrastructure-as-Code definitions (`main.tf`, `firebase.tf`, `variables.tf`, `outputs.tf`) that provision:
+- **Core Compute & Edge Configuration (`main.tf`)**:
+  - An **Artifact Registry** Docker repository
+  - A dedicated least-privilege **Cloud Run Runtime Service Account** (`roles/datastore.user` and `roles/firebaseauth.viewer` when `backend_type = "firebase"`)
+  - A **Cloud Run** service configured with `INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER` so direct `*.run.app` internet traffic is blocked
+  - A **Global External Application Load Balancer** with a **Serverless NEG**, **Cloud CDN** edge caching, and a **Cloud Armor WAF** policy (OWASP Top 10 CRS rules + per-IP rate limiting)
+- **Firebase Configuration & Baseline Rules (`firebase.tf`, active when `backend_type = "firebase"`)**:
+  - **Firestore Database Settings**: Configures the `(default)` Firestore Native database with **Point-in-Time Recovery (PITR)** (7-day backup window) and **Delete Protection** enabled
+  - **Firestore Security Rules**: Compiles and releases [`docs/firebase/firestore.rules`](./firestore.rules) directly to Firestore
+  - **Firestore Composite Indexes**: Provisions the composite indexes required for bidirectional `friends` queries
+  - **Firebase Auth / Identity Platform Settings**: Configures `localhost`, Firebase default domains, and your Load Balancer domain (`custom_domain` or `<LB_IP>.nip.io`) in `authorized_domains`, disables anonymous sign-ups, and disables client-side user self-deletion
+  - **Restricted Browser API Key**: Provisions a Google Cloud API key restricted to your configured HTTP referrers (`https://your-domain/*`, `http://localhost:3000/*`) and the 5 required Firebase client APIs (`identitytoolkit`, `securetoken`, `firestore`, `firebase`, `firebaseinstallations`)
 
-### Step 1: Create a `.tfvars` configuration
-Create `terraform/terraform.tfvars` with your project parameters:
+### Step 1: Create `.tfvars` and Remote State Configurations
+Create `terraform/terraform.tfvars` (gitignored) from `terraform/terraform.tfvars.example`:
 
 ```hcl
 # terraform/terraform.tfvars
 
-project_id        = "your-gcp-project-id"
-region            = "us-central1"
-github_repository = "your-github-username/country-tracker"
+project_id                     = "your-gcp-project-id"
+region                         = "us-central1"
+backend_type                   = "firebase"
 
-# Optional Cloud Run Overrides
-service_name      = "country-tracker-web"
-
-# Optional custom domain
-custom_domain     = ""
+# Custom domain for the Load Balancer (or leave empty and set enable_nip_io_ssl = true)
+custom_domain                  = "country-tracker.com"
+enable_nip_io_ssl              = false
+rate_limit_requests_per_minute = 120
 ```
 
-### Step 2: Apply Terraform Configuration
+Copy `terraform/backend.hcl.example` to `terraform/backend.hcl` (gitignored) and set your GCS state bucket name:
+
+```hcl
+# terraform/backend.hcl
+bucket = "your-terraform-state-gcs-bucket"
+prefix = "terraform/state"
+```
+
+### Step 2: Initialize, Import Existing Singletons (If Any), and Apply
+Initialize Terraform with your remote state bucket:
+
 ```bash
 cd terraform/
-terraform init
+terraform init -backend-config=backend.hcl
+```
+
+If you already initialized Firestore or Firebase Authentication in the Firebase Console before running Terraform, import those singleton resources once so Terraform updates them in-place:
+
+```bash
+terraform import 'google_firestore_database.default[0]' 'projects/YOUR_GCP_PROJECT_ID/databases/(default)'
+terraform import 'google_identity_platform_config.auth_config[0]' 'projects/YOUR_GCP_PROJECT_ID/config'
+terraform import 'google_firebaserules_release.firestore[0]' 'projects/YOUR_GCP_PROJECT_ID/releases/cloud.firestore'
+```
+
+Generate and apply the execution plan:
+
+```bash
 terraform plan -out=tfplan
 terraform apply "tfplan"
 ```
 
 ## 2. Configure Build Environment & Country List
-Before building the production container image, create a `.env` file in the project root with your Firebase configuration and ensure `config/countries.json` is populated (matching [`config/countries.schema.json`](../../config/countries.schema.json)):
+Before building the container image, retrieve the restricted Firebase Web API key generated by Terraform:
+
+```bash
+terraform -chdir=terraform output -raw firebase_restricted_api_key
+```
+
+Create a `.env` file (gitignored) in the project root with your Firebase configuration and ensure `config/countries.json` is populated locally (matching [`config/countries.schema.json`](../../config/countries.schema.json)):
 
 ```env
 NEXT_PUBLIC_BACKEND_TYPE=firebase
-NEXT_PUBLIC_FIREBASE_API_KEY=your-api-key
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your-auth-domain
+NEXT_PUBLIC_FIREBASE_API_KEY=your-restricted-api-key
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your-project-id.firebaseapp.com
 NEXT_PUBLIC_FIREBASE_PROJECT_ID=your-project-id
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your-storage-bucket
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your-project-id.firebasestorage.app
 NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your-sender-id
 NEXT_PUBLIC_FIREBASE_APP_ID=your-app-id
 ```
 
-Next.js will validate and inline these variables alongside `config/countries.json` during `docker build`.
+Next.js will validate and inline these variables alongside `config/countries.json` during the container build.
 
 ## 3. Build and Deploy to Cloud Run
-Authenticate with Google Cloud, build the standalone Next.js container image, push it to Artifact Registry, and deploy to Cloud Run:
+Submit a Cloud Build (using [`cloudbuild.yaml`](../../cloudbuild.yaml)) to build the standalone Next.js container image with your local `.env` and `config/countries.json`, push it to Artifact Registry, and deploy to Cloud Run using internal/load-balancer-only ingress:
 
 ```bash
 NODE_VERSION=$(cat .nvmrc | tr -d 'v\n')
 IMAGE_URI="us-central1-docker.pkg.dev/YOUR_GCP_PROJECT_ID/country-tracker-repo/country-tracker-web:latest"
 
-docker build --build-arg NODE_VERSION="${NODE_VERSION}" --tag "${IMAGE_URI}" .
-docker push "${IMAGE_URI}"
+gcloud builds submit \
+  --project="YOUR_GCP_PROJECT_ID" \
+  --config=cloudbuild.yaml \
+  --substitutions="_IMAGE_URI=${IMAGE_URI},_NODE_VERSION=${NODE_VERSION}" \
+  .
 
 gcloud run deploy country-tracker-web \
+  --project="YOUR_GCP_PROJECT_ID" \
   --image "${IMAGE_URI}" \
   --region us-central1 \
+  --ingress internal-and-cloud-load-balancing \
+  --service-account "country-tracker-run-sa@YOUR_GCP_PROJECT_ID.iam.gserviceaccount.com" \
   --allow-unauthenticated
 ```
-
-## 4. Deploying Firebase Rules & Indexes
-Firestore Security Rules and composite indexes are deployed separately using the Firebase CLI:
-
-1. Install the Firebase CLI: `npm install -g firebase-tools`
-2. Authenticate locally: `firebase login`
-3. Link your Firebase project: `firebase use [YOUR_FIREBASE_PROJECT_ID]`
-4. **Deploy Security Rules:** Execute `firebase deploy --only firestore:rules --config docs/firebase/firebase.json`.
-5. **Deploy Indexes (Optional):** Execute `firebase deploy --only firestore:indexes --config docs/firebase/firebase.json`.

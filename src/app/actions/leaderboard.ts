@@ -91,3 +91,4 @@ export async function fetchGroupLeaderboard(currentUserId: string, groupId: stri
     throw new Error("Failed to fetch group leaderboard data.");
   }
 }
+
