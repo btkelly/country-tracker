@@ -123,7 +123,7 @@ const pocketbaseOrigin = process.env.NEXT_PUBLIC_POCKETBASE_URL || 'http://127.0
 const cspDirectives = [
   "default-src 'self'",
   activeBackend === 'firebase'
-    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://accounts.google.com"
+    ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://accounts.google.com https://www.gstatic.com https://*.firebaseapp.com"
     : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
   activeBackend === 'firebase'
@@ -131,15 +131,15 @@ const cspDirectives = [
     : "img-src 'self' data: blob:",
   "font-src 'self' data:",
   activeBackend === 'firebase'
-    ? "connect-src 'self' https://cdn.jsdelivr.net https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com"
+    ? "connect-src 'self' https://cdn.jsdelivr.net https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://apis.google.com https://accounts.google.com wss://*.firebaseio.com"
     : `connect-src 'self' https://cdn.jsdelivr.net ${pocketbaseOrigin}`,
   activeBackend === 'firebase'
-    ? "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com"
+    ? "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://apis.google.com"
     : "frame-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
+  "form-action 'self' https://accounts.google.com",
+  activeBackend === 'firebase' ? "frame-ancestors 'self'" : "frame-ancestors 'none'",
 ];
 
 const securityHeaders = [
@@ -153,7 +153,7 @@ const securityHeaders = [
   },
   {
     key: 'X-Frame-Options',
-    value: 'DENY',
+    value: activeBackend === 'firebase' ? 'SAMEORIGIN' : 'DENY',
   },
   {
     key: 'Referrer-Policy',
@@ -173,6 +173,22 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   env: {
     NEXT_PUBLIC_COUNTRIES_JSON: countriesJson,
+  },
+  async rewrites() {
+    if (activeBackend !== 'firebase') {
+      return [];
+    }
+    const projectId = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+    return [
+      {
+        source: '/__/auth/:path*',
+        destination: `https://${projectId}.firebaseapp.com/__/auth/:path*`,
+      },
+      {
+        source: '/__/firebase/:path*',
+        destination: `https://${projectId}.firebaseapp.com/__/firebase/:path*`,
+      },
+    ];
   },
   async headers() {
     return [

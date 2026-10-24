@@ -81,12 +81,15 @@ Create a `.env` file (gitignored) in the project root with your Firebase configu
 ```env
 NEXT_PUBLIC_BACKEND_TYPE=firebase
 NEXT_PUBLIC_FIREBASE_API_KEY=your-restricted-api-key
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your-project-id.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your-custom-domain.com
 NEXT_PUBLIC_FIREBASE_PROJECT_ID=your-project-id
 NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your-project-id.firebasestorage.app
 NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your-sender-id
 NEXT_PUBLIC_FIREBASE_APP_ID=your-app-id
 ```
+
+> [!IMPORTANT]
+> **Safari / iOS Cross-Site Tracking Protection**: `next.config.ts` automatically proxies `/__/auth/*` and `/__/firebase/*` to `https://<project-id>.firebaseapp.com` so the OAuth helper runs first-party on your custom domain. When setting `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` to your custom domain, open the [Google Cloud Console Credentials page](https://console.cloud.google.com/apis/credentials), click your **Web client (auto created by Google Service)** under **OAuth 2.0 Client IDs**, and add `https://your-custom-domain.com/__/auth/handler` to **Authorized redirect URIs**.
 
 Next.js will validate and inline these variables alongside `config/countries.json` during the container build.
 
