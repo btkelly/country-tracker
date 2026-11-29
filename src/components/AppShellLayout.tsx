@@ -20,7 +20,7 @@ import React, { useEffect } from 'react';
 import useSWR from 'swr';
 import { AppShell, Avatar, Burger, Group, NavLink, Title, ActionIcon, useMantineColorScheme, useComputedColorScheme, Text, Button, Badge, Anchor } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/AuthContext';
 import { ServiceRegistry } from '@/lib/services/registry';
@@ -68,7 +68,6 @@ interface AppShellLayoutProps {
 export default function AppShellLayout({ children }: AppShellLayoutProps) {
   const [opened, { toggle, close }] = useDisclosure();
   const pathname = usePathname();
-  const router = useRouter();
   const { colorScheme, toggleColorScheme } = useMantineColorScheme();
   const computedColorScheme = useComputedColorScheme('light', { getInitialValueInEffect: true });
   const { user, logOut } = useAuth();
@@ -195,16 +194,15 @@ export default function AppShellLayout({ children }: AppShellLayoutProps) {
             {links.map((link) => (
               <NavLink
                 key={link.path}
+                component={Link}
+                href={link.path}
                 variant="filled"
                 color="passport-navy"
                 active={pathname === link.path}
                 label={link.label}
                 leftSection={link.icon}
                 rightSection={link.rightSection}
-                onClick={() => {
-                  router.push(link.path);
-                  close();
-                }}
+                onClick={close}
                 mb="xs"
                 style={{ borderRadius: '8px', fontWeight: pathname === link.path ? 700 : 500 }}
               />

@@ -361,10 +361,7 @@ resource "google_compute_backend_service" "web_backend" {
   }
 
   cdn_policy {
-    cache_mode        = "CACHE_ALL_STATIC"
-    default_ttl       = 3600
-    client_ttl        = 3600
-    max_ttl           = 31536000
+    cache_mode        = "USE_ORIGIN_HEADERS"
     negative_caching  = true
     serve_while_stale = 86400
 
