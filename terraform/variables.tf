@@ -61,6 +61,12 @@ variable "custom_domain" {
   default     = ""
 }
 
+variable "include_www_domain" {
+  description = "When custom_domain is set (and does not already start with www.), also include www.<custom_domain> on the Google-Managed SSL certificate and 301-redirect it to the apex domain."
+  type        = bool
+  default     = true
+}
+
 variable "enable_nip_io_ssl" {
   description = "When custom_domain is empty, automatically provision a Google-Managed SSL certificate for <LOAD_BALANCER_IP>.nip.io so HTTPS works out of the box without a custom domain."
   type        = bool

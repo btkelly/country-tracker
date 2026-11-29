@@ -46,7 +46,7 @@ output "load_balancer_url" {
 
 output "custom_domain_dns_record" {
   description = "DNS configuration instructions for your domain"
-  value       = var.custom_domain != "" ? "Create an A record for ${var.custom_domain} -> ${google_compute_global_address.lb_ip.address}" : (var.enable_nip_io_ssl ? "Using automatic nip.io domain: https://${local.ssl_domain} (resolves to ${google_compute_global_address.lb_ip.address})" : "No SSL domain configured.")
+  value       = var.custom_domain != "" ? "Create A records for ${join(" and ", local.ssl_domains)} -> ${google_compute_global_address.lb_ip.address}" : (var.enable_nip_io_ssl ? "Using automatic nip.io domain: https://${local.ssl_domain} (resolves to ${google_compute_global_address.lb_ip.address})" : "No SSL domain configured.")
 }
 
 output "firebase_restricted_api_key" {

@@ -160,12 +160,13 @@ resource "google_identity_platform_config" "auth_config" {
     }
   }
 
-  # Automatically whitelist the Load Balancer domain alongside Firebase's default OAuth handler domains
+  # Automatically whitelist the Load Balancer domain(s) alongside Firebase's default OAuth handler domains
   authorized_domains = distinct(compact([
     "localhost",
     "${var.project_id}.firebaseapp.com",
     "${var.project_id}.web.app",
-    local.ssl_domain
+    local.ssl_domain,
+    local.www_domain
   ]))
 
   depends_on = [google_project_service.enabled_apis]

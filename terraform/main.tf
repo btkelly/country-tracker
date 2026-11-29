@@ -69,8 +69,10 @@ locals {
 
   apis = concat(local.core_apis, local.firebase_apis)
 
-  enable_ssl = var.custom_domain != "" || var.enable_nip_io_ssl
-  ssl_domain = var.custom_domain != "" ? var.custom_domain : (var.enable_nip_io_ssl ? "${google_compute_global_address.lb_ip.address}.nip.io" : "")
+  enable_ssl  = var.custom_domain != "" || var.enable_nip_io_ssl
+  ssl_domain  = var.custom_domain != "" ? var.custom_domain : (var.enable_nip_io_ssl ? "${google_compute_global_address.lb_ip.address}.nip.io" : "")
+  www_domain  = var.custom_domain != "" && var.include_www_domain && !startswith(var.custom_domain, "www.") ? "www.${var.custom_domain}" : ""
+  ssl_domains = compact([local.ssl_domain, local.www_domain])
 }
 
 resource "google_project_service" "enabled_apis" {
@@ -122,6 +124,8 @@ resource "google_cloud_run_v2_service" "web_app" {
    */
   lifecycle {
     ignore_changes = [
+      client,
+      client_version,
       template[0].containers[0].image,
       template[0].containers[0].env
     ]
@@ -371,12 +375,35 @@ resource "google_compute_url_map" "default" {
   name            = "${var.service_name}-url-map"
   default_service = google_compute_backend_service.web_backend.id
   project         = var.project_id
+
+  dynamic "host_rule" {
+    for_each = local.www_domain != "" ? [local.www_domain] : []
+    content {
+      hosts        = [host_rule.value]
+      path_matcher = "www-redirect"
+    }
+  }
+
+  dynamic "path_matcher" {
+    for_each = local.www_domain != "" ? [local.ssl_domain] : []
+    content {
+      name = "www-redirect"
+      default_url_redirect {
+        host_redirect          = path_matcher.value
+        https_redirect         = true
+        redirect_response_code = "MOVED_PERMANENTLY_DEFAULT"
+        strip_query            = false
+      }
+    }
+  }
 }
 
-# Managed SSL Certificate (uses custom_domain if set, or <LB_IP>.nip.io when enable_nip_io_ssl is true)
+# Managed SSL Certificate (uses custom_domain + optional www.<custom_domain>, or <LB_IP>.nip.io when enable_nip_io_ssl is true)
+# Includes a deterministic hash of the domain list in the name so create_before_destroy can rotate
+# the immutable GCP managed certificate cleanly without name collisions when domains change.
 resource "google_compute_managed_ssl_certificate" "lb_cert" {
   count   = local.enable_ssl ? 1 : 0
-  name    = "${var.service_name}-ssl-cert"
+  name    = "${var.service_name}-ssl-cert-${substr(sha256(join(",", local.ssl_domains)), 0, 8)}"
   project = var.project_id
 
   lifecycle {
@@ -384,7 +411,7 @@ resource "google_compute_managed_ssl_certificate" "lb_cert" {
   }
 
   managed {
-    domains = [local.ssl_domain]
+    domains = local.ssl_domains
   }
 }
 
