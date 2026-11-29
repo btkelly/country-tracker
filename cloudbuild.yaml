@@ -14,12 +14,50 @@
 
 # Generic Cloud Build configuration for building and pushing the Country Tracker image
 # from a developer's local workstation via `gcloud builds submit`.
+# Uses an 8-vCPU machine and multi-stage Artifact Registry layer caching so unchanged
+# dependency layers (`npm ci`) are reused across builds.
 steps:
   - name: 'gcr.io/cloud-builders/docker'
+    id: 'pull-cache'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        docker pull "${_IMAGE_URI}-builder" || true
+        docker pull "${_IMAGE_URI}" || true
+
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-builder'
+    env:
+      - 'DOCKER_BUILDKIT=1'
+    args:
+      - 'build'
+      - '--target'
+      - 'builder'
+      - '--build-arg'
+      - 'NODE_VERSION=${_NODE_VERSION}'
+      - '--build-arg'
+      - 'BUILDKIT_INLINE_CACHE=1'
+      - '--cache-from'
+      - '${_IMAGE_URI}-builder'
+      - '--tag'
+      - '${_IMAGE_URI}-builder'
+      - '.'
+
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-runner'
+    env:
+      - 'DOCKER_BUILDKIT=1'
     args:
       - 'build'
       - '--build-arg'
       - 'NODE_VERSION=${_NODE_VERSION}'
+      - '--build-arg'
+      - 'BUILDKIT_INLINE_CACHE=1'
+      - '--cache-from'
+      - '${_IMAGE_URI}-builder'
+      - '--cache-from'
+      - '${_IMAGE_URI}'
       - '--tag'
       - '${_IMAGE_URI}'
       - '.'
@@ -27,6 +65,9 @@ steps:
 substitutions:
   _NODE_VERSION: '25.2.1'
 
+options:
+  machineType: 'E2_HIGHCPU_8'
+
 images:
   - '${_IMAGE_URI}'
-
+  - '${_IMAGE_URI}-builder'
