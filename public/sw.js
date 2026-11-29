@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-const CACHE_NAME = 'country-tracker-cache-v1';
+const CACHE_NAME = 'country-tracker-cache-v2';
 const MAP_CACHE_NAME = 'map-topojson-v1';
 
 // Provide absolute fallback assets. The backend services handle their own IndexedDB offline cache securely.
@@ -66,6 +66,11 @@ self.addEventListener('fetch', (event) => {
         });
       })
     );
+    return;
+  }
+
+  // Do not intercept other cross-origin requests (e.g., Google profile avatars, Firebase APIs)
+  if (url.origin !== self.location.origin) {
     return;
   }
 

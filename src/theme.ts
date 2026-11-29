@@ -196,6 +196,13 @@ export const theme = createTheme({
         fw: 600,
       },
     },
+    Avatar: {
+      defaultProps: {
+        imageProps: {
+          referrerPolicy: 'no-referrer',
+        },
+      },
+    },
     Card: {
       defaultProps: {
         radius: 'lg',

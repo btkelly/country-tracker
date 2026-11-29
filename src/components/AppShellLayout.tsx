@@ -18,7 +18,7 @@
 
 import React from 'react';
 import useSWR from 'swr';
-import { AppShell, Burger, Group, NavLink, Title, ActionIcon, useMantineColorScheme, Text, Button, Badge, Anchor } from '@mantine/core';
+import { AppShell, Avatar, Burger, Group, NavLink, Title, ActionIcon, useMantineColorScheme, Text, Button, Badge, Anchor } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -221,7 +221,15 @@ export default function AppShellLayout({ children }: AppShellLayoutProps) {
               }}
             >
               <Group gap="sm" wrap="nowrap">
-                {user.photoURL && <img src={user.photoURL} alt="Profile" style={{ width: 32, height: 32, borderRadius: '50%', border: '2px solid #1D3557' }} />}
+                <Avatar
+                  src={user.photoURL || undefined}
+                  alt={user.displayName || 'Profile'}
+                  name={user.displayName || user.email || 'User'}
+                  size={34}
+                  radius="xl"
+                  color="passport-navy"
+                  style={{ border: '2px solid #1D3557', flexShrink: 0 }}
+                />
                 <div style={{ overflow: 'hidden' }}>
                   <Text size="sm" fw={600} truncate="end">{user.displayName || user.email}</Text>
                   <Text size="xs" c="dimmed" style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace', fontSize: '0.68rem' }}>
