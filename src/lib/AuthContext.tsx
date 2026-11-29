@@ -58,6 +58,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     const unsubscribe = authService.onAuthStateChange(async (currentUser) => {
       setUser(currentUser);
+      try {
+        if (currentUser) {
+          localStorage.setItem('wl_auth_hint', '1');
+          document.documentElement.dataset.authHint = '1';
+        } else {
+          localStorage.removeItem('wl_auth_hint');
+          delete document.documentElement.dataset.authHint;
+        }
+      } catch {
+        // Ignore storage errors in restricted browser modes
+      }
       if (currentUser) {
         try {
           await userRepository.ensureProfile(currentUser);
@@ -104,6 +115,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const logOut = async () => {
     try {
+      try {
+        localStorage.removeItem('wl_auth_hint');
+        delete document.documentElement.dataset.authHint;
+      } catch {
+        // Ignore storage errors
+      }
       await authService.signOut();
       router.push('/login');
     } catch (error) {

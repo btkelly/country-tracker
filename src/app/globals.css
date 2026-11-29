@@ -37,6 +37,20 @@ body {
   min-height: 100dvh;
 }
 
+/* Prevent flash of logged-out landing page while returning signed-in session hydrates */
+.auth-hint-loader {
+  display: none;
+}
+html[data-auth-hint="1"] .public-landing-shell {
+  display: none;
+}
+html[data-auth-hint="1"] .auth-hint-loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+}
+
 /* Vintage Par Avion Diagonal Trim */
 .airmail-border {
   height: 6px;

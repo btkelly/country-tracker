@@ -16,6 +16,7 @@
 
 import '@mantine/core/styles.css';
 import type { Metadata, Viewport } from 'next';
+import Script from 'next/script';
 import { MantineProvider, ColorSchemeScript } from '@mantine/core';
 import { Inter } from 'next/font/google';
 import { theme } from '../theme';
@@ -91,6 +92,10 @@ export default function RootLayout({
       <head>
         {/* Default to light mode so the "Sunlit Passport & Vintage Air Mail" parchment theme shines out of the box */}
         <ColorSchemeScript defaultColorScheme="light" />
+        {/* Prevent flash of unauthenticated landing page for returning signed-in users before first paint */}
+        <Script id="wl-auth-hint" strategy="beforeInteractive">
+          {`try{if(localStorage.getItem('wl_auth_hint')==='1'){document.documentElement.dataset.authHint='1';}}catch(e){}`}
+        </Script>
       </head>
       <body className={inter.className}>
         <MantineProvider theme={theme} defaultColorScheme="light">

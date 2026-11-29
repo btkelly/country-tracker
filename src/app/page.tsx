@@ -18,7 +18,7 @@
 
 import { useAuth } from '@/lib/AuthContext';
 import CountryTracker from '@/components/CountryTracker';
-import { Title, Container, Button, Group, Card, Stack, Text, SimpleGrid, Badge, Anchor } from '@mantine/core';
+import { Title, Container, Button, Group, Card, Stack, Text, SimpleGrid, Badge, Anchor, Loader } from '@mantine/core';
 import Link from 'next/link';
 
 /** JSDoc
@@ -31,7 +31,12 @@ export default function Home() {
 
   if (!user) {
     return (
-      <Container size="md" py="xl">
+      <>
+        <div className="auth-hint-loader">
+          <Loader size="xl" />
+        </div>
+        <div className="public-landing-shell">
+          <Container size="md" py="xl">
         <Stack gap="xl">
           <Card withBorder shadow="md" radius="lg" padding={0} style={{ overflow: 'hidden' }}>
             <div className="airmail-border" />
@@ -110,6 +115,8 @@ export default function Home() {
           </Group>
         </Stack>
       </Container>
+        </div>
+      </>
     );
   }
 
