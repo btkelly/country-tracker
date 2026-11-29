@@ -146,7 +146,7 @@ resource "google_identity_platform_config" "auth_config" {
   count   = local.is_firebase ? 1 : 0
   project = var.project_id
 
-  # Lock down sign-in methods: disable email/password and anonymous auth so only Google OAuth is permitted
+  # Lock down sign-in methods: disable email/password, phone, and anonymous auth so only Google OAuth is permitted
   sign_in {
     allow_duplicate_emails = false
 
@@ -158,6 +158,15 @@ resource "google_identity_platform_config" "auth_config" {
       enabled           = false
       password_required = false
     }
+
+    phone_number {
+      enabled            = false
+      test_phone_numbers = {}
+    }
+  }
+
+  multi_tenant {
+    allow_tenants = false
   }
 
   # Automatically whitelist the Load Balancer domain(s) alongside Firebase's default OAuth handler domains
