@@ -18,28 +18,30 @@ import { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Country Tracker',
-    short_name: 'Tracker',
+    name: 'Wander List',
+    short_name: 'Wander List',
     description: 'Track the countries you have visited and compete on the global leaderboard.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#1a1b1e',
-    theme_color: '#3bc9db',
+    background_color: '#FAF6EE',
+    theme_color: '#FFFDF9',
     icons: [
       {
-        src: '/globe.svg',
+        src: '/icons/icon-192x192.png',
         sizes: '192x192',
-        type: 'image/svg+xml',
+        type: 'image/png',
+        purpose: 'any',
       },
       {
-        src: '/globe.svg',
+        src: '/icons/icon-512x512.png',
         sizes: '512x512',
-        type: 'image/svg+xml',
+        type: 'image/png',
+        purpose: 'any',
       },
       {
-        src: '/globe.svg',
-        sizes: 'any',
-        type: 'image/svg+xml',
+        src: '/icons/icon-512x512.png',
+        sizes: '512x512',
+        type: 'image/png',
         purpose: 'maskable',
       },
     ],

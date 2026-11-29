@@ -61,7 +61,7 @@ export async function generateMetadata(
       description: descString,
       images: [
         {
-          url: profileData.photoURL || '/globe.svg',
+          url: profileData.photoURL || '/icons/icon-512x512.png',
           width: 1200,
           height: 630,
           alt: `${name}'s Profile Identity`,
@@ -73,7 +73,7 @@ export async function generateMetadata(
       card: 'summary_large_image',
       title: titleString,
       description: descString,
-      images: [profileData.photoURL || '/globe.svg'],
+      images: [profileData.photoURL || '/icons/icon-512x512.png'],
     },
   };
 }

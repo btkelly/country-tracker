@@ -92,21 +92,19 @@ export default function LoginPage() {
         }} />
         
         <Stack gap="lg" align="center" p="xl" style={{ position: 'relative', zIndex: 1 }}>
-          <div style={{
-            padding: '1rem',
-            borderRadius: '50%',
-            background: '#1D3557',
-            color: '#FAF6EE',
-            boxShadow: '0 4px 12px rgba(29, 53, 87, 0.2)'
-          }}>
-            <svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 7l6 -3l6 3l6 -3v13l-6 3l-6 -3l-6 3v-13"/>
-              <path d="M9 4v13"/>
-              <path d="M15 7v13"/>
-            </svg>
-          </div>
+          <img
+            src="/icons/icon-192x192.png"
+            alt="Wander List"
+            width={76}
+            height={76}
+            style={{
+              borderRadius: 18,
+              boxShadow: '0 6px 16px rgba(29, 53, 87, 0.22)',
+              display: 'block',
+            }}
+          />
           
-          <Title order={2} style={{ fontSize: '2rem', fontFamily: 'Georgia, "Times New Roman", serif' }}>World Tracker</Title>
+          <Title order={2} style={{ fontSize: '2rem', fontFamily: 'Georgia, "Times New Roman", serif' }}>Wander List</Title>
           <Text c="dimmed" size="md" mb="sm">
             Track the countries you've explored and see where you rank against the rest of the world.
           </Text>

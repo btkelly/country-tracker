@@ -67,9 +67,9 @@ export async function generateMetadata(
       description: descString,
       images: [
         {
-          url: '/globe.svg',
-          width: 1200,
-          height: 630,
+          url: '/icons/icon-512x512.png',
+          width: 512,
+          height: 512,
           alt: `${name} Group Open Graph Reference`,
         },
       ],
@@ -79,7 +79,7 @@ export async function generateMetadata(
       card: 'summary_large_image',
       title: titleString,
       description: descString,
-      images: ['/globe.svg'],
+      images: ['/icons/icon-512x512.png'],
     },
   };
 }

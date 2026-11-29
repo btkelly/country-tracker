@@ -14,13 +14,14 @@
  * limitations under the License.
  */
 
-const CACHE_NAME = 'country-tracker-cache-v2';
+const CACHE_NAME = 'wander-list-cache-v3';
 const MAP_CACHE_NAME = 'map-topojson-v1';
 
 // Provide absolute fallback assets. The backend services handle their own IndexedDB offline cache securely.
 const STATIC_ASSETS = [
   '/',
-  '/globe.svg'
+  '/icons/icon-192x192.png',
+  '/icons/icon-512x512.png'
 ];
 
 const GEO_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json';

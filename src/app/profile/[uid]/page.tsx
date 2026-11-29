@@ -58,7 +58,7 @@ export default function PublicProfilePage({ params }: { params: Promise<{ uid: s
             <Title order={3} mt="md">Profile is Private</Title>
             <Text c="dimmed" mt="sm">This traveler's passport is hidden or explicitly locked to Travel Mates only.</Text>
             {user ? (
-              <Button component={Link} href="/" mt="xl" fullWidth>Go to my Tracker</Button>
+              <Button component={Link} href="/" mt="xl" fullWidth>Go to my Wander List</Button>
             ) : (
               <Button component={Link} href="/login" mt="xl" fullWidth>Sign in to view</Button>
             )}

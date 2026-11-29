@@ -30,6 +30,13 @@
 
 @import '@mantine/core/styles.css';
 
+/* Seamless theme canvas for PWA safe areas and overscroll */
+html,
+body {
+  background-color: light-dark(#FAF6EE, #0F172A);
+  min-height: 100dvh;
+}
+
 /* Vintage Par Avion Diagonal Trim */
 .airmail-border {
   height: 6px;

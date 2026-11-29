@@ -16,9 +16,9 @@
 
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import useSWR from 'swr';
-import { AppShell, Avatar, Burger, Group, NavLink, Title, ActionIcon, useMantineColorScheme, Text, Button, Badge, Anchor } from '@mantine/core';
+import { AppShell, Avatar, Burger, Group, NavLink, Title, ActionIcon, useMantineColorScheme, useComputedColorScheme, Text, Button, Badge, Anchor } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -42,10 +42,6 @@ const SunIcon = () => (
 
 const MoonIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"/></svg>
-);
-
-const MapIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7l6 -3l6 3l6 -3v13l-6 3l-6 -3l-6 3v-13"/><path d="M9 4v13"/><path d="M15 7v13"/></svg>
 );
 
 const SettingsIcon = () => (
@@ -74,7 +70,20 @@ export default function AppShellLayout({ children }: AppShellLayoutProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { colorScheme, toggleColorScheme } = useMantineColorScheme();
+  const computedColorScheme = useComputedColorScheme('light', { getInitialValueInEffect: true });
   const { user, logOut } = useAuth();
+
+  // Keep the mobile PWA status bar / system tray color synced with the active light/dark theme
+  useEffect(() => {
+    const themeColor = computedColorScheme === 'dark' ? '#131D33' : '#FFFDF9';
+    let meta = document.querySelector('meta[name="theme-color"]:not([media])');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'theme-color');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', themeColor);
+  }, [computedColorScheme]);
   
   // Actively poll the server via SWR for inbound friendship connections
   const { data: pendingRequests } = useSWR(
@@ -103,7 +112,7 @@ export default function AppShellLayout({ children }: AppShellLayoutProps) {
 
   return (
     <AppShell
-      header={{ height: 60 }}
+      header={{ height: 'calc(60px + env(safe-area-inset-top, 0px))' }}
       navbar={
         isLoginPage
           ? undefined
@@ -115,31 +124,32 @@ export default function AppShellLayout({ children }: AppShellLayoutProps) {
       }
       padding="md"
     >
-      <AppShell.Header style={{ overflow: 'hidden' }}>
+      <AppShell.Header
+        style={{
+          overflow: 'hidden',
+          paddingTop: 'env(safe-area-inset-top, 0px)',
+        }}
+      >
         {/* Vintage Par Avion airmail trim across the top of the global shell header */}
         <div className="airmail-border" />
-        <Group h="calc(100% - 6px)" px="md" justify="space-between">
+        <Group h="54px" px="md" justify="space-between">
           <Group gap="sm">
             {!isLoginPage && <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" />}
-            <div
+            <img
+              src="/icons/icon-192x192.png"
+              alt="Wander List"
+              width={34}
+              height={34}
               style={{
-                width: 34,
-                height: 34,
                 borderRadius: 8,
-                backgroundColor: '#1D3557',
-                color: '#FAF6EE',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
                 boxShadow: '0 2px 6px rgba(29, 53, 87, 0.2)',
+                display: 'block',
               }}
-            >
-              <MapIcon />
-            </div>
+            />
             <div>
               <Group gap={8} align="baseline">
                 <Title order={3} style={{ fontFamily: 'Georgia, "Times New Roman", serif', letterSpacing: '-0.01em', lineHeight: 1.1 }}>
-                  World Tracker
+                  Wander List
                 </Title>
                 <Badge
                   size="xs"
@@ -204,6 +214,7 @@ export default function AppShellLayout({ children }: AppShellLayoutProps) {
             style={{
               borderTop: '1px dashed light-dark(#DFD5C0, #2A3B5C)',
               paddingTop: '12px',
+              paddingBottom: 'env(safe-area-inset-bottom, 0px)',
             }}
           >
             <Anchor

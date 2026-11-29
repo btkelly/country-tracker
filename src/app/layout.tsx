@@ -15,7 +15,7 @@
  */
 
 import '@mantine/core/styles.css';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { MantineProvider, ColorSchemeScript } from '@mantine/core';
 import { Inter } from 'next/font/google';
 import { theme } from '../theme';
@@ -26,29 +26,44 @@ import PwaRegistrar from '@/components/PwaRegistrar';
 
 const inter = Inter({ subsets: ['latin'] });
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#FFFDF9' },
+    { media: '(prefers-color-scheme: dark)', color: '#131D33' },
+  ],
+};
+
 export const metadata: Metadata = {
-  title: 'World Tracker',
+  title: 'Wander List',
   description: 'Track the countries you have visited and compete on the leaderboard.',
   metadataBase: new URL(process.env.APP_URL || 'http://localhost:3000'),
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'Wander List',
+  },
   openGraph: {
-    title: 'World Tracker Passport',
+    title: 'Wander List Passport',
     description: 'Explore my localized map of visited countries and global tracking stats!',
-    siteName: 'World Tracker',
+    siteName: 'Wander List',
     images: [
       {
-        url: '/globe.svg',
-        width: 1200,
-        height: 630,
-        alt: 'World Tracker Map Preview',
+        url: '/icons/icon-512x512.png',
+        width: 512,
+        height: 512,
+        alt: 'Wander List',
       },
     ],
     type: 'profile',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'World Tracker Passport',
+    title: 'Wander List Passport',
     description: 'Explore my localized map of visited countries and global tracking stats!',
-    images: ['/globe.svg'],
+    images: ['/icons/icon-512x512.png'],
   },
 };
 
