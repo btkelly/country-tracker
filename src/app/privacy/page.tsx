@@ -20,7 +20,7 @@ import { Container, Card, Stack, Title, Text, List, ListItem, Divider, Button, G
 const isFirebase = process.env.NEXT_PUBLIC_BACKEND_TYPE === 'firebase';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy | Wander List',
+  title: 'Privacy Policy',
   description: 'How Wander List collects, uses, and protects your account and travel tracking data.',
 };
 

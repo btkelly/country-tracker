@@ -37,17 +37,24 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'Wander List',
-  description: 'Track the countries you have visited and compete on the leaderboard.',
+  title: {
+    default: 'Wander List — Track Visited Countries & Interactive World Map',
+    template: '%s | Wander List',
+  },
+  description: 'Keep a digital travel passport of the countries you have visited, explore your interactive world map by continent, and compete with friends on leaderboards.',
+  keywords: ['travel tracker', 'visited countries map', 'world travel map', 'country tracker', 'digital passport', 'travel logbook'],
   metadataBase: new URL(process.env.APP_URL || 'http://localhost:3000'),
+  alternates: {
+    canonical: '/',
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
     title: 'Wander List',
   },
   openGraph: {
-    title: 'Wander List Passport',
-    description: 'Explore my localized map of visited countries and global tracking stats!',
+    title: 'Wander List — Digital Travel Passport',
+    description: 'Track the countries you have visited, visualize your world map by continent, and share your travel passport with friends.',
     siteName: 'Wander List',
     images: [
       {
@@ -57,12 +64,12 @@ export const metadata: Metadata = {
         alt: 'Wander List',
       },
     ],
-    type: 'profile',
+    type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Wander List Passport',
-    description: 'Explore my localized map of visited countries and global tracking stats!',
+    title: 'Wander List — Digital Travel Passport',
+    description: 'Track the countries you have visited, visualize your world map by continent, and share your travel passport with friends.',
     images: ['/icons/icon-512x512.png'],
   },
 };

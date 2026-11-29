@@ -70,23 +70,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     return () => unsubscribe();
   }, []);
 
+  const isPublicRoute =
+    pathname === '/' ||
+    pathname === '/login' ||
+    pathname === '/privacy' ||
+    pathname.startsWith('/profile/');
+
   // Soft client-side router protection enforcement. 
   // Forces unauthorized actors back to /login on secured routes while allowing public landing, privacy, and profile routes.
   useEffect(() => {
     if (!loading) {
-      const isPublicRoute =
-        pathname === '/' ||
-        pathname === '/login' ||
-        pathname === '/privacy' ||
-        pathname.startsWith('/profile/');
-
       if (!user && !isPublicRoute) {
         router.push('/login');
       } else if (user && pathname === '/login') {
         router.push('/');
       }
     }
-  }, [user, loading, pathname, router]);
+  }, [user, loading, pathname, isPublicRoute, router]);
 
   /** JSDoc
    * Wraps the native authentication handler for the configured backend.
@@ -113,7 +113,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <AuthContext.Provider value={{ user, loading, signIn, logOut }}>
-      {loading ? (
+      {loading && !isPublicRoute ? (
         <Center style={{ minHeight: '100vh' }}>
           <Loader size="xl" />
         </Center>
