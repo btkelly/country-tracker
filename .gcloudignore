@@ -15,6 +15,7 @@ coverage
 __tests__
 terraform
 PLAN.md
+*.local.sh
 README.md
 docs
 .env*.local

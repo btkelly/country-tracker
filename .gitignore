@@ -47,6 +47,7 @@ next-env.d.ts
 
 # local deployment plans, agent rules & project-specific infrastructure state
 /PLAN.md
+*.local.sh
 /.agents/
 /terraform/.terraform/
 /terraform/.terraform.lock.hcl
