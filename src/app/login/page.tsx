@@ -17,6 +17,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Alert, Button, Card, Container, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useAuth } from '@/lib/AuthContext';
 
@@ -158,6 +159,12 @@ export default function LoginPage() {
               </Stack>
             </form>
           )}
+          <Text size="xs" c="dimmed" mt="xs">
+            By signing in, you agree to our{' '}
+            <Link href="/privacy" style={{ color: 'inherit', textDecoration: 'underline' }}>
+              Privacy Policy
+            </Link>.
+          </Text>
         </Stack>
       </Card>
     </Container>

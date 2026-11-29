@@ -71,10 +71,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   // Soft client-side router protection enforcement. 
-  // Forces unauthorized actors back to /login on secured routes while excluding public exception routes like /profile/.
+  // Forces unauthorized actors back to /login on secured routes while allowing public landing, privacy, and profile routes.
   useEffect(() => {
     if (!loading) {
-      if (!user && pathname !== '/login' && !pathname.startsWith('/profile/')) {
+      const isPublicRoute =
+        pathname === '/' ||
+        pathname === '/login' ||
+        pathname === '/privacy' ||
+        pathname.startsWith('/profile/');
+
+      if (!user && !isPublicRoute) {
         router.push('/login');
       } else if (user && pathname === '/login') {
         router.push('/');
