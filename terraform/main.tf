@@ -142,6 +142,11 @@ resource "google_cloud_run_v2_service" "web_app" {
     containers {
       # Initial placeholder image; overridden on first application deployment
       image = "us-docker.pkg.dev/cloudrun/container/hello"
+
+      resources {
+        cpu_idle          = true
+        startup_cpu_boost = true
+      }
     }
   }
 
@@ -368,6 +373,11 @@ resource "google_compute_backend_service" "web_backend" {
       include_protocol     = true
       include_query_string = true
     }
+  }
+
+  log_config {
+    enable      = true
+    sample_rate = 1.0
   }
 }
 
